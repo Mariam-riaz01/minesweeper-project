@@ -152,7 +152,66 @@ void moveMine(int r, int c)
         }
     }
 }
+bool revealCell(int r, int c)
+{
+    if (state[r][c] == FLAGGED)
+    {
+        cout << "This cell is flagged. Unflag it first.\n";
+        return false;
+    }
 
+    if (state[r][c] == REVEALED)
+    {
+        cout << "This cell is already revealed.\n";
+        return false;
+    }
+    if (firstMove)
+    {
+        firstMove = false;
+
+        if (board[r][c] == 'M')
+        {
+            moveMine(r, c);
+        }
+    }
+
+    moves++;
+
+    state[r][c] = REVEALED;
+
+    if (board[r][c] == 'M')
+    {
+        return true;
+    }
+
+    return false;
+}
+
+void flagCell(int r, int c)
+{
+    if (state[r][c] == REVEALED)
+    {
+        cout << "You cannot flag a revealed cell.\n";
+        return;
+    }
+
+    if (state[r][c] == FLAGGED)
+    {
+        state[r][c] = HIDDEN;
+        flags--;
+
+        cout << "Flag removed.\n";
+    }
+    else
+    {
+        state[r][c] = FLAGGED;
+        flags++;
+
+        cout << "Cell flagged.\n";
+    }
+
+    moves++;
+}
 char** makeGrid(char fill)
 {
     char** g = new char* [rows];
