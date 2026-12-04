@@ -80,6 +80,27 @@ bool readSettings()
         return true;
     }
 }
+void moveMine(int r, int c)
+{
+    board[r][c] = '#';
+
+    for (int i = 0; i < rows; i++)
+    {
+        for (int j = 0; j < cols; j++)
+        {
+            if (board[i][j] != 'M' &&
+                !(i == r && j == c))
+            {
+                board[i][j] = 'M';
+
+                countNumbers();
+
+                return;
+            }
+        }
+    }
+}
+
 char** makeGrid(char fill)
 {
     char** g = new char* [rows];
@@ -92,6 +113,18 @@ char** makeGrid(char fill)
         {
             g[i][j] = fill;
         }
+    }
+    void delGrid(char** g)
+    {
+        if (g == nullptr)
+            return;
+
+        for (int i = 0; i < rows; i++)
+        {
+            delete[] g[i];
+        }
+
+        delete[] g;
     }
 
     return g;
