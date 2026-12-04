@@ -45,3 +45,19 @@ bool readSettings()
         return true;
     }
 }
+char** makeGrid(char fill)
+{
+    char** g = new char* [rows];
+
+    for (int i = 0; i < rows; i++)
+    {
+        g[i] = new char[cols];
+
+        for (int j = 0; j < cols; j++)
+        {
+            g[i][j] = fill;
+        }
+    }
+
+    return g;
+}
