@@ -15,7 +15,42 @@ bool firstMove = true;
 
 char** board = nullptr;
 char** state = nullptr;
+bool inside(int r, int c)
+{
+    if (r >= 0 && r < rows && c >= 0 && c < cols) {
+        return true;
+    }
+    else
+        return false;
+}
+bool validSize(int r, int c)
+{
+    if (r >= 2 && r <= 30 && c >= 2 && c <= 30)
+        return true;
+    else
+        return false;
+}
+bool validMines(int r, int c, int m)
+{
+    if (m >= 1 && m <= r * c - 1) {
+        return true;
+    }
+    else
+        return false;
+}
+bool readInt(const char* prompt, int& x)
+{
+    while (true)
+    {
+        cout << prompt;
+        if (cin >> x && cin.get() == '\n')
+            return true;
 
+        cin.clear();
+        cin.ignore(10000, '\n');
+        cout << "Please enter a whole number.\n";
+    }
+}
 bool readSettings()
 {
     while (true)
