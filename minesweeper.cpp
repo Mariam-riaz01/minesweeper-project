@@ -306,3 +306,93 @@ char** makeGrid(char fill)
     return g;
 }
 
+int main()
+{
+    srand(time(0));
+
+    if (!readSettings())
+        return 1;
+    board = makeGrid('#');
+    state = makeGrid(HIDDEN);
+
+    placeMines();
+
+    countNumbers();
+
+    cout << "\nCommands:\n";
+    cout << "r row col = reveal a cell\n";
+    cout << "f row col = flag or unflag a cell\n";
+    cout << "q = quit\n";
+
+    while (true)
+    {
+        printBoard();
+
+        cout << "> ";
+
+        char cmd;
+
+        if (!(cin >> cmd))
+            break;
+
+        if (cmd == 'q' || cmd == 'Q')
+        {
+            cout << "Game ended.\n";
+            break;
+        }
+
+        if (cmd != 'r' && cmd != 'R' && cmd != 'f' && cmd != 'F')
+        {
+            cin.ignore(10000, '\n');
+
+            cout << "Invalid command. Use r, f or q.\n";
+            continue;
+        }
+
+        int r, c;
+
+        if (!(cin >> r >> c))
+        {
+            cin.clear();
+            cin.ignore(10000, '\n');
+
+            cout << "Enter two valid numbers: row and column.\n";
+            continue;
+        }
+
+        char extra = cin.get();
+
+        if (extra != '\n')
+        {
+            cin.ignore(10000, '\n');
+            cout << "Enter only a command and two coordinates.\n";
+            continue;
+        }
+
+        if (!inside(r, c))
+        {
+            cout << "Invalid position. Row must be 0-" << rows - 1 << " and column 0-" << cols - 1 << ".\n";
+            continue;
+        }
+
+        if (cmd == 'f' || cmd == 'F')
+        {
+            flagCell(r, c);
+        }
+        else
+        {
+            if (revealCell(r, c))
+            {
+                printBoard();
+
+                cout << "BOOM! You hit a mine. Game over.\n";
+                break;
+            }
+        }
+    }
+
+    delGrid(board);
+    delGrid(state);
+
+    return 0;
+}
