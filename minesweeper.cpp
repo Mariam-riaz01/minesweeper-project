@@ -132,6 +132,71 @@ void countNumbers()
         }
     }
 }
+void printBoard()
+{
+    cout << "\nMines left: " << mines - flags;
+    cout << "    Moves: " << moves << "\n\n";
+    cout << "    ";
+
+    for (int c = 0; c < cols; c++)
+    {
+        if (c < 10)
+            cout << " ";
+
+        cout << " " << c << " ";
+    }
+
+    cout << "\n";
+    cout << "    ";
+
+    for (int c = 0; c < cols; c++)
+    {
+        cout << " ---";
+    }
+
+    cout << "\n";
+
+    for (int r = 0; r < rows; r++)
+    {
+        if (r < 10)
+            cout << " ";
+
+        cout << " " << r << " ";
+        for (int c = 0; c < cols; c++)
+        {
+            char ch;
+
+            if (state[r][c] == HIDDEN)
+                ch = 'H';
+
+            else if (state[r][c] == FLAGGED)
+                ch = 'F';
+
+            else
+                ch = board[r][c];
+
+            if (ch == 'H')
+                cout << "| ~ ";
+            else if (ch == '#')
+                cout << "|   ";
+            else
+                cout << "| " << ch << " ";
+        }
+
+        cout << "|\n";
+
+        cout << "    ";
+
+        for (int c = 0; c < cols; c++)
+        {
+            cout << "|---";
+        }
+
+        cout << "|\n";
+    }
+
+    cout << "\n";
+}
 void moveMine(int r, int c)
 {
     board[r][c] = '#';
@@ -240,3 +305,4 @@ char** makeGrid(char fill)
 
     return g;
 }
+
