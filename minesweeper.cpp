@@ -290,7 +290,9 @@ char** makeGrid(char fill)
             g[i][j] = fill;
         }
     }
-    void delGrid(char** g)
+    return g;
+}
+   void delGrid(char** g)
     {
         if (g == nullptr)
             return;
@@ -302,10 +304,6 @@ char** makeGrid(char fill)
 
         delete[] g;
     }
-
-    return g;
-}
-
 int main()
 {
     srand(time(0));
