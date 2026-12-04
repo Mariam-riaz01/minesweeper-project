@@ -80,6 +80,58 @@ bool readSettings()
         return true;
     }
 }
+void placeMines()
+{
+    int placed = 0;
+
+    while (placed < mines)
+    {
+        int r = rand() % rows;
+        int c = rand() % cols;
+
+        if (board[r][c] != 'M')
+        {
+            board[r][c] = 'M';
+            placed++;
+        }
+    }
+}
+void countNumbers()
+{
+    for (int r = 0; r < rows; r++)
+    {
+        for (int c = 0; c < cols; c++)
+        {
+            if (board[r][c] == 'M')
+                continue;
+
+            int count = 0;
+
+            for (int dr = -1; dr <= 1; dr++)
+            {
+                for (int dc = -1; dc <= 1; dc++)
+                {
+                    if (dr == 0 && dc == 0)
+                        continue;
+
+                    int nr = r + dr;
+                    int nc = c + dc;
+
+                    if (inside(nr, nc) &&
+                        board[nr][nc] == 'M')
+                    {
+                        count++;
+                    }
+                }
+            }
+
+            if (count == 0)
+                board[r][c] = '#';
+            else
+                board[r][c] = '0' + count;
+        }
+    }
+}
 void moveMine(int r, int c)
 {
     board[r][c] = '#';
