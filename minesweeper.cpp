@@ -132,13 +132,13 @@ void countNumbers()
         }
     }
 }
-void printBoard()
+void printBoardPart(int top, int left, int nRows, int nCols)
 {
     cout << "\nMines left: " << mines - flags;
     cout << "    Moves: " << moves << "\n\n";
     cout << "    ";
 
-    for (int c = 0; c < cols; c++)
+    for (int c = left; c < left + nCols; c++)
     {
         if (c < 10)
             cout << " ";
@@ -146,56 +146,59 @@ void printBoard()
         cout << " " << c << " ";
     }
 
-    cout << "\n";
-    cout << "    ";
+    cout << "\n    ";
 
-    for (int c = 0; c < cols; c++)
-    {
+    for (int c = left; c < left + nCols; c++)
         cout << " ---";
-    }
 
     cout << "\n";
 
-    for (int r = 0; r < rows; r++)
+    for (int r = top; r < top + nRows; r++)
     {
         if (r < 10)
             cout << " ";
 
         cout << " " << r << " ";
-        for (int c = 0; c < cols; c++)
+
+        for (int c = left; c < left + nCols; c++)
         {
             char ch;
 
             if (state[r][c] == HIDDEN)
                 ch = 'H';
-
             else if (state[r][c] == FLAGGED)
                 ch = 'F';
-
             else
                 ch = board[r][c];
 
+            cout << "| ";
+            SetClr(colorFor(ch), BLACK);
+
             if (ch == 'H')
-                cout << "| ~ ";
+                cout << "~";
             else if (ch == '#')
-                cout << "|   ";
+                cout << " ";
             else
-                cout << "| " << ch << " ";
+                cout << ch;
+
+            SetClr(WHITE, BLACK);
+            cout << " ";
         }
 
-        cout << "|\n";
+        cout << "|\n    ";
 
-        cout << "    ";
-
-        for (int c = 0; c < cols; c++)
-        {
+        for (int c = left; c < left + nCols; c++)
             cout << "|---";
-        }
 
         cout << "|\n";
     }
 
     cout << "\n";
+}
+
+void printBoard()
+{
+   printBoardPart(0, 0, rows, cols);
 }
 void moveMine(int r, int c)
 {
@@ -394,3 +397,4 @@ int main()
 
     return 0;
 }
+
