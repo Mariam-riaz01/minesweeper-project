@@ -280,6 +280,26 @@ void flagCell(int r, int c)
 
     moves++;
 }
+void floodFill(int r, int c)
+{
+    for (int dr = -1; dr <= 1; dr++)
+    {
+        for (int dc = -1; dc <= 1; dc++)
+        {
+            int nr = r + dr;
+            int nc = c + dc;
+
+            if (inside(nr, nc) && state[nr][nc] == HIDDEN)
+            {
+                state[nr][nc] = REVEALED;
+
+                if (board[nr][nc] == '#')
+                    floodFill(nr, nc);
+            }
+        }
+    }
+}
+
 char** makeGrid(char fill)
 {
     char** g = new char* [rows];
