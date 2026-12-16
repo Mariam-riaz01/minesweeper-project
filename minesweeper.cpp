@@ -1,7 +1,32 @@
 #include <iostream>
 #include <cstdlib>
 #include <ctime>
+#include <fstream>
+#include <string>
+#include <Windows.h>
 using namespace std;
+
+#define BLACK 0
+#define BROWN 6
+#define WHITE 15
+#define GREEN 2
+#define RED 4
+#define LBLUE 9
+#define CYAN 11
+
+void SetClr(int textColor, int backColor)
+{
+    SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE),
+        textColor + backColor * 16);
+}
+
+void gotoRowCol(int row, int col)
+{
+    COORD position;
+    position.X = col;
+    position.Y = row;
+    SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), position);
+}
 
 const int HIDDEN = 0;
 const int REVEALED = 1;
@@ -10,40 +35,72 @@ const int FLAGGED = 2;
 int rows, cols, mines;
 int flags = 0;
 int moves = 0;
+int level = 0;
 
 bool firstMove = true;
+string message = "";
+
+int firstCellLine = 5;
+int topRow = 0;
+int leftCol = 0;
+int shownRows = 0;
+int shownCols = 0;
+
+const int FIRST_CELL_COL = 4;
+const int CELL_WIDTH = 4;
+const int CELL_HEIGHT = 2;
 
 char** board = nullptr;
 char** state = nullptr;
+
+char** makeGrid(char fill)
+{
+    char** grid = new char* [rows];
+
+    for (int r = 0; r < rows; r++)
+    {
+        grid[r] = new char[cols];
+
+        for (int c = 0; c < cols; c++)
+            grid[r][c] = fill;
+    }
+
+    return grid;
+}
+
+void delGrid(char** grid)
+{
+    if (grid == nullptr)
+        return;
+
+    for (int r = 0; r < rows; r++)
+        delete[] grid[r];
+
+    delete[] grid;
+}
+
 bool inside(int r, int c)
 {
-    if (r >= 0 && r < rows && c >= 0 && c < cols) {
-        return true;
-    }
-    else
-        return false;
+    return (r >= 0 && r < rows && c >= 0 && c < cols);
 }
+
 bool validSize(int r, int c)
 {
-    if (r >= 2 && r <= 30 && c >= 2 && c <= 30)
-        return true;
-    else
-        return false;
+    return (r >= 2 && r <= 30 && c >= 2 && c <= 30);
 }
+
 bool validMines(int r, int c, int m)
 {
-    if (m >= 1 && m <= r * c - 1) {
-        return true;
-    }
-    else
-        return false;
+    return (m >= 1 && m <= r * c - 1);
 }
-bool readInt(const char* prompt, int& x)
+
+bool readInt(const char* prompt, int& number)
 {
     while (true)
     {
         cout << prompt;
-        if (cin >> x && cin.get() == '\n')
+
+        if (cin >> number && cin.get() == '\n')
             return true;
 
         cin.clear();
@@ -51,15 +108,13 @@ bool readInt(const char* prompt, int& x)
         cout << "Please enter a whole number.\n";
     }
 }
+
 bool readSettings()
 {
     while (true)
     {
-        if (!readInt("Rows (2-30): ", rows))
-            return false;
-
-        if (!readInt("Columns (2-30): ", cols))
-            return false;
+        readInt("Rows (2-30): ", rows);
+        readInt("Columns (2-30): ", cols);
 
         if (!validSize(rows, cols))
         {
@@ -67,8 +122,7 @@ bool readSettings()
             continue;
         }
 
-        if (!readInt("Number of mines: ", mines))
-            return false;
+        readInt("Number of mines: ", mines);
 
         if (!validMines(rows, cols, mines))
         {
@@ -80,6 +134,7 @@ bool readSettings()
         return true;
     }
 }
+
 void placeMines()
 {
     int placed = 0;
@@ -96,6 +151,55 @@ void placeMines()
         }
     }
 }
+
+void clearBoard()
+{
+    for (int r = 0; r < rows; r++)
+    {
+        for (int c = 0; c < cols; c++)
+            board[r][c] = '#';
+    }
+}
+
+bool loadMinesFromFile()
+{
+    ifstream file("mines.txt");
+
+    if (!file)
+        return false;
+
+    clearBoard();
+
+    for (int i = 0; i < mines; i++)
+    {
+        int r, c;
+
+        if (!(file >> r >> c))
+        {
+            clearBoard();
+            return false;
+        }
+
+        if (!inside(r, c) || board[r][c] == 'M')
+        {
+            clearBoard();
+            return false;
+        }
+
+        board[r][c] = 'M';
+    }
+
+    string extra;
+
+    if (file >> extra)
+    {
+        clearBoard();
+        return false;
+    }
+
+    return true;
+}
+
 void countNumbers()
 {
     for (int r = 0; r < rows; r++)
@@ -117,11 +221,8 @@ void countNumbers()
                     int nr = r + dr;
                     int nc = c + dc;
 
-                    if (inside(nr, nc) &&
-                        board[nr][nc] == 'M')
-                    {
+                    if (inside(nr, nc) && board[nr][nc] == 'M')
                         count++;
-                    }
                 }
             }
 
@@ -132,6 +233,19 @@ void countNumbers()
         }
     }
 }
+
+int colorFor(char ch)
+{
+    if (ch == 'H') return LBLUE;
+    if (ch == 'F') return BROWN;
+    if (ch == 'M') return RED;
+
+    if (ch >= '1' && ch <= '3')
+        return GREEN;
+
+    return CYAN;
+}
+
 void printBoardPart(int top, int left, int nRows, int nCols)
 {
     cout << "\nMines left: " << mines - flags;
@@ -198,8 +312,9 @@ void printBoardPart(int top, int left, int nRows, int nCols)
 
 void printBoard()
 {
-   printBoardPart(0, 0, rows, cols);
+    printBoardPart(0, 0, rows, cols);
 }
+
 void moveMine(int r, int c)
 {
     board[r][c] = '#';
@@ -208,58 +323,49 @@ void moveMine(int r, int c)
     {
         for (int j = 0; j < cols; j++)
         {
-            if (board[i][j] != 'M' &&
-                !(i == r && j == c))
+            if (board[i][j] != 'M' && !(i == r && j == c))
             {
                 board[i][j] = 'M';
-
                 countNumbers();
-
                 return;
             }
         }
     }
 }
+
 bool revealCell(int r, int c)
 {
     if (state[r][c] == FLAGGED)
     {
-        cout << "This cell is flagged. Unflag it first.\n";
+        message = "This cell is flagged. Unflag it first.";
         return false;
     }
 
     if (state[r][c] == REVEALED)
     {
-        cout << "This cell is already revealed.\n";
+        message = "This cell is already revealed.";
         return false;
     }
+
     if (firstMove)
     {
         firstMove = false;
 
         if (board[r][c] == 'M')
-        {
             moveMine(r, c);
-        }
     }
-
-    moves++;
 
     state[r][c] = REVEALED;
+    moves++;
 
-    if (board[r][c] == 'M')
-    {
-        return true;
-    }
-
-    return false;
+    return (board[r][c] == 'M');
 }
 
 void flagCell(int r, int c)
 {
     if (state[r][c] == REVEALED)
     {
-        cout << "You cannot flag a revealed cell.\n";
+        message = "You cannot flag a revealed cell.";
         return;
     }
 
@@ -267,19 +373,18 @@ void flagCell(int r, int c)
     {
         state[r][c] = HIDDEN;
         flags--;
-
-        cout << "Flag removed.\n";
+        message = "Flag removed.";
     }
     else
     {
         state[r][c] = FLAGGED;
         flags++;
-
-        cout << "Cell flagged.\n";
+        message = "Cell flagged.";
     }
 
     moves++;
 }
+
 void floodFill(int r, int c)
 {
     for (int dr = -1; dr <= 1; dr++)
@@ -300,34 +405,35 @@ void floodFill(int r, int c)
     }
 }
 
-char** makeGrid(char fill)
+bool checkWin()
 {
-    char** g = new char* [rows];
+    int revealed = 0;
 
-    for (int i = 0; i < rows; i++)
+    for (int r = 0; r < rows; r++)
     {
-        g[i] = new char[cols];
-
-        for (int j = 0; j < cols; j++)
+        for (int c = 0; c < cols; c++)
         {
-            g[i][j] = fill;
+            if (state[r][c] == REVEALED)
+                revealed++;
         }
     }
-    return g;
+
+    return (revealed == rows * cols - mines);
 }
-   void delGrid(char** g)
+
+void showAllMines()
+{
+    for (int r = 0; r < rows; r++)
     {
-        if (g == nullptr)
-            return;
-
-        for (int i = 0; i < rows; i++)
+        for (int c = 0; c < cols; c++)
         {
-            delete[] g[i];
+            if (board[r][c] == 'M')
+                state[r][c] = REVEALED;
         }
-
-        delete[] g;
     }
-    void giveHint()
+}
+
+void giveHint()
 {
     for (int r = 0; r < rows; r++)
     {
@@ -391,6 +497,69 @@ char** makeGrid(char fill)
 
     message = "No hint available right now.";
 }
+
+void saveGame(bool won, int seconds)
+{
+    ofstream file("stats.txt", ios::app);
+
+    if (!file)
+    {
+        cout << "Could not save statistics.\n";
+        return;
+    }
+
+    file << level << " " << won << " " << seconds << "\n";
+}
+
+void showStats()
+{
+    int played[4] = { 0, 0, 0, 0 };
+    int wins[4] = { 0, 0, 0, 0 };
+    int bestTime[4] = { 0, 0, 0, 0 };
+
+    const char* names[4] = { "Easy", "Medium", "Hard", "Custom" };
+
+    ifstream file("stats.txt");
+
+    int savedLevel, won, seconds;
+
+    while (file >> savedLevel >> won >> seconds)
+    {
+        if (savedLevel < 0 || savedLevel > 3 ||
+            (won != 0 && won != 1) || seconds < 0)
+            continue;
+
+        played[savedLevel]++;
+
+        if (won == 1)
+        {
+            wins[savedLevel]++;
+
+            if (bestTime[savedLevel] == 0 ||
+                seconds < bestTime[savedLevel])
+            {
+                bestTime[savedLevel] = seconds;
+            }
+        }
+    }
+
+    cout << "\n      Statistics      \n";
+
+    for (int i = 0; i < 4; i++)
+    {
+        cout << names[i] << ": Played " << played[i]
+            << ", Won " << wins[i] << ", Best time: ";
+
+        if (bestTime[i] == 0)
+            cout << "--\n";
+        else
+            cout << bestTime[i] << " seconds\n";
+    }
+
+    if (played[0] + played[1] + played[2] + played[3] == 0)
+        cout << "No completed games recorded yet.\n";
+}
+
 char waitForInput(int& x, int& y)
 {
     HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
@@ -450,6 +619,7 @@ char waitForInput(int& x, int& y)
     SetConsoleMode(input, oldMode | ENABLE_EXTENDED_FLAGS);
     return result;
 }
+
 bool clickToCell(int x, int y, int& r, int& c)
 {
     int line = y - firstCellLine;
@@ -574,6 +744,37 @@ void drawScreen()
     firstCellLine = info.dwCursorPosition.Y -
         (viewRows * CELL_HEIGHT + 1 + linesAfterBoard);
 }
+
+void finishGame(bool won, time_t startTime)
+{
+    int seconds = (int)(time(0) - startTime);
+
+    if (seconds < 1)
+        seconds = 1;
+
+    system("cls");
+    showAllMines();
+    printBoard();
+
+    if (won)
+    {
+        SetClr(GREEN, BLACK);
+        cout << "YOU WIN! All safe cells are revealed.\n";
+    }
+    else
+    {
+        SetClr(RED, BLACK);
+        cout << "BOOM! You hit a mine. Game over.\n";
+    }
+
+    SetClr(WHITE, BLACK);
+
+    saveGame(won, seconds);
+
+    cout << "Moves: " << moves
+        << "    Time: " << seconds << " seconds\n";
+}
+
 void playGame()
 {
     flags = 0;
@@ -766,4 +967,3 @@ int main()
 
     return 0;
 }
-
