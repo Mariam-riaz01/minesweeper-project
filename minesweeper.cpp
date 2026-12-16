@@ -574,93 +574,195 @@ void drawScreen()
     firstCellLine = info.dwCursorPosition.Y -
         (viewRows * CELL_HEIGHT + 1 + linesAfterBoard);
 }
-int main()
+void playGame()
 {
-    srand(time(0));
+    flags = 0;
+    moves = 0;
+    firstMove = true;
+    message = "";
+    topRow = 0;
+    leftCol = 0;
 
-    if (!readSettings())
-        return 1;
     board = makeGrid('#');
     state = makeGrid(HIDDEN);
 
-    placeMines();
+    char testChoice;
+
+    cout << "Load mine positions from mines.txt? (y/n): ";
+    cin >> testChoice;
+
+    if (testChoice == 'y' || testChoice == 'Y')
+    {
+        if (!loadMinesFromFile())
+        {
+            cout << "Test file is missing or invalid. Using random mines.\n";
+            placeMines();
+        }
+        else
+            cout << "Mine positions loaded from file.\n";
+    }
+    else
+        placeMines();
 
     countNumbers();
 
-    cout << "\nCommands:\n";
-    cout << "r row col = reveal a cell\n";
-    cout << "f row col = flag or unflag a cell\n";
-    cout << "q = quit\n";
+    time_t startTime = time(0);
 
     while (true)
     {
-        printBoard();
+        drawScreen();
 
-        cout << "> ";
+        int r = 0, c = 0;
+        char command = getCommand(r, c);
 
-        char cmd;
+        if (command == 'q')
+        {
+            int seconds = (int)(time(0) - startTime);
 
-        if (!(cin >> cmd))
+            system("cls");
+            showAllMines();
+            printBoard();
+
+            cout << "Game ended by the player.\n";
+            cout << "Moves: " << moves
+                << "    Time: " << seconds << " seconds\n";
+
+            if (moves > 0)
+            {
+                saveGame(false, seconds);
+                cout << "This game was recorded as not won.\n";
+            }
+
             break;
-
-        if (cmd == 'q' || cmd == 'Q')
-        {
-            cout << "Game ended.\n";
-            break;
         }
 
-        if (cmd != 'r' && cmd != 'R' && cmd != 'f' && cmd != 'F')
+        if (command == 'h')
         {
-            cin.ignore(10000, '\n');
-
-            cout << "Invalid command. Use r, f or q.\n";
+            giveHint();
             continue;
         }
 
-        int r, c;
-
-        if (!(cin >> r >> c))
+        if (command == 'u')
         {
-            cin.clear();
-            cin.ignore(10000, '\n');
-
-            cout << "Enter two valid numbers: row and column.\n";
+            topRow -= 2;
             continue;
         }
 
-        char extra = cin.get();
-
-        if (extra != '\n')
+        if (command == 'd')
         {
-            cin.ignore(10000, '\n');
-            cout << "Enter only a command and two coordinates.\n";
+            topRow += 2;
             continue;
         }
 
-        if (!inside(r, c))
+        if (command == '<')
         {
-            cout << "Invalid position. Row must be 0-" << rows - 1 << " and column 0-" << cols - 1 << ".\n";
+            leftCol -= 2;
             continue;
         }
 
-        if (cmd == 'f' || cmd == 'F')
+        if (command == '>')
+        {
+            leftCol += 2;
+            continue;
+        }
+
+        if (command == 'z')
+            continue;
+
+        if (command == 'f')
         {
             flagCell(r, c);
+            continue;
         }
-        else
-        {
-            if (revealCell(r, c))
-            {
-                printBoard();
 
-                cout << "BOOM! You hit a mine. Game over.\n";
-                break;
-            }
+        int oldMoves = moves;
+        bool hitMine = revealCell(r, c);
+
+        if (moves == oldMoves)
+            continue;
+
+        if (hitMine)
+        {
+            finishGame(false, startTime);
+            break;
+        }
+
+        if (board[r][c] == '#')
+            floodFill(r, c);
+
+        if (checkWin())
+        {
+            finishGame(true, startTime);
+            break;
         }
     }
 
     delGrid(board);
     delGrid(state);
+
+    board = nullptr;
+    state = nullptr;
+}
+
+int main()
+{
+    srand((unsigned int)time(0));
+
+    while (true)
+    {
+        cout << "\n      MINESWEEPER      \n";
+        cout << "1. Easy   (9x9, 10 mines)\n";
+        cout << "2. Medium (16x16, 40 mines)\n";
+        cout << "3. Hard   (16x30, 99 mines)\n";
+        cout << "4. Custom\n";
+        cout << "5. Statistics\n";
+        cout << "6. Quit\n";
+
+        int choice;
+        readInt("Choose 1-6: ", choice);
+
+        if (choice == 1)
+        {
+            level = 0;
+            rows = 9;
+            cols = 9;
+            mines = 10;
+            playGame();
+        }
+        else if (choice == 2)
+        {
+            level = 1;
+            rows = 16;
+            cols = 16;
+            mines = 40;
+            playGame();
+        }
+        else if (choice == 3)
+        {
+            level = 2;
+            rows = 16;
+            cols = 30;
+            mines = 99;
+            playGame();
+        }
+        else if (choice == 4)
+        {
+            level = 3;
+            readSettings();
+            playGame();
+        }
+        else if (choice == 5)
+        {
+            showStats();
+        }
+        else if (choice == 6)
+        {
+            cout << "Goodbye!\n";
+            break;
+        }
+        else
+            cout << "Invalid choice. Please choose 1-6.\n";
+    }
 
     return 0;
 }
