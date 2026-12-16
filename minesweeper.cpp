@@ -450,7 +450,130 @@ char waitForInput(int& x, int& y)
     SetConsoleMode(input, oldMode | ENABLE_EXTENDED_FLAGS);
     return result;
 }
+bool clickToCell(int x, int y, int& r, int& c)
+{
+    int line = y - firstCellLine;
+    int col = x - FIRST_CELL_COL;
 
+    if (line < 0 || col < 0)
+        return false;
+
+    if (line % CELL_HEIGHT != 0)
+        return false;
+
+    r = topRow + line / CELL_HEIGHT;
+    c = leftCol + col / CELL_WIDTH;
+
+    if (r >= topRow + shownRows || c >= leftCol + shownCols)
+        return false;
+
+    return inside(r, c);
+}
+
+char getCommand(int& r, int& c)
+{
+    while (true)
+    {
+        int x = 0, y = 0;
+        char command = waitForInput(x, y);
+
+        if (command == 'h' || command == 'q' || command == 'u' ||
+            command == 'd' || command == '<' || command == '>' || command == 'z')
+            return command;
+
+        if (command == 'R' || command == 'F')
+        {
+            cout << "Enter row and column: ";
+
+            if (!(cin >> r >> c))
+            {
+                cin.clear();
+                cin.ignore(10000, '\n');
+                message = "Enter two valid numbers: row and column.";
+                continue;
+            }
+
+            cin.ignore(10000, '\n');
+
+            if (!inside(r, c))
+            {
+                message = "Invalid position. Row must be 0-" +
+                    to_string(rows - 1) + " and column 0-" +
+                    to_string(cols - 1) + ".";
+                continue;
+            }
+
+            if (command == 'R')
+                return 'r';
+            else
+                return 'f';
+        }
+
+        if (clickToCell(x, y, r, c))
+            return command;
+    }
+}
+
+void drawScreen()
+{
+    CONSOLE_SCREEN_BUFFER_INFO info;
+    GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &info);
+
+    int winRows = info.srWindow.Bottom - info.srWindow.Top + 1;
+    int winCols = info.srWindow.Right - info.srWindow.Left + 1;
+    int wrapAt = info.dwSize.X;
+
+    int msgLines = 0;
+
+    if (message != "")
+        msgLines = ((int)message.size() - 1) / wrapAt + 1;
+
+    int fixedLines = 5 + 1 + 3 + msgLines;
+    int fitRows = (winRows - 1 - fixedLines) / CELL_HEIGHT;
+    int fitCols = (winCols - 1 - FIRST_CELL_COL - 1) / CELL_WIDTH;
+
+    int viewRows = fitRows < 1 ? 1 : fitRows;
+    int viewCols = fitCols < 1 ? 1 : fitCols;
+
+    if (viewRows > rows)
+        viewRows = rows;
+    if (viewCols > cols)
+        viewCols = cols;
+
+    if (topRow > rows - viewRows)
+        topRow = rows - viewRows;
+    if (topRow < 0)
+        topRow = 0;
+    if (leftCol > cols - viewCols)
+        leftCol = cols - viewCols;
+    if (leftCol < 0)
+        leftCol = 0;
+
+    shownRows = viewRows;
+    shownCols = viewCols;
+
+    system("cls");
+    printBoardPart(topRow, leftCol, viewRows, viewCols);
+
+    cout << "Mouse: Left click = reveal, Right click = flag\n";
+    cout << "Keyboard: r row col = reveal, f row col = flag\n";
+    cout << "H = hint   Q = quit\n";
+
+    int linesAfterBoard = 3;
+
+    if (message != "")
+    {
+        cout << message << "\n";
+        linesAfterBoard += msgLines;
+        message = "";
+    }
+
+    cout.flush();
+    GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &info);
+
+    firstCellLine = info.dwCursorPosition.Y -
+        (viewRows * CELL_HEIGHT + 1 + linesAfterBoard);
+}
 int main()
 {
     srand(time(0));
