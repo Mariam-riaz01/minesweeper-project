@@ -391,6 +391,65 @@ char** makeGrid(char fill)
 
     message = "No hint available right now.";
 }
+char waitForInput(int& x, int& y)
+{
+    HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
+    DWORD oldMode, events;
+    INPUT_RECORD record;
+    char result = ' ';
+
+    GetConsoleMode(input, &oldMode);
+    SetConsoleMode(input, ENABLE_PROCESSED_INPUT |
+        ENABLE_MOUSE_INPUT | ENABLE_EXTENDED_FLAGS | ENABLE_WINDOW_INPUT);
+
+    while (result == ' ')
+    {
+        ReadConsoleInput(input, &record, 1, &events);
+
+        if (record.EventType == MOUSE_EVENT &&
+            record.Event.MouseEvent.dwEventFlags != MOUSE_MOVED)
+        {
+            x = record.Event.MouseEvent.dwMousePosition.X;
+            y = record.Event.MouseEvent.dwMousePosition.Y;
+
+            short wheel = (short)(record.Event.MouseEvent.dwButtonState >> 16);
+
+            if (record.Event.MouseEvent.dwEventFlags == MOUSE_WHEELED)
+                result = (wheel > 0) ? 'u' : 'd';
+            else if (record.Event.MouseEvent.dwEventFlags == MOUSE_HWHEELED)
+                result = (wheel > 0) ? '>' : '<';
+            else if (record.Event.MouseEvent.dwButtonState == RIGHTMOST_BUTTON_PRESSED)
+                result = 'f';
+            else if (record.Event.MouseEvent.dwButtonState == FROM_LEFT_1ST_BUTTON_PRESSED)
+                result = 'r';
+        }
+        else if (record.EventType == KEY_EVENT &&
+            record.Event.KeyEvent.bKeyDown)
+        {
+            if (record.Event.KeyEvent.wVirtualKeyCode == 'H')
+                result = 'h';
+            else if (record.Event.KeyEvent.wVirtualKeyCode == 'Q')
+                result = 'q';
+            else if (record.Event.KeyEvent.wVirtualKeyCode == 'R')
+                result = 'R';
+            else if (record.Event.KeyEvent.wVirtualKeyCode == 'F')
+                result = 'F';
+            else if (record.Event.KeyEvent.wVirtualKeyCode == VK_UP)
+                result = 'u';
+            else if (record.Event.KeyEvent.wVirtualKeyCode == VK_DOWN)
+                result = 'd';
+            else if (record.Event.KeyEvent.wVirtualKeyCode == VK_LEFT)
+                result = '<';
+            else if (record.Event.KeyEvent.wVirtualKeyCode == VK_RIGHT)
+                result = '>';
+        }
+        else if (record.EventType == WINDOW_BUFFER_SIZE_EVENT)
+            result = 'z';
+    }
+
+    SetConsoleMode(input, oldMode | ENABLE_EXTENDED_FLAGS);
+    return result;
+}
 
 int main()
 {
