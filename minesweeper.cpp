@@ -327,6 +327,71 @@ char** makeGrid(char fill)
 
         delete[] g;
     }
+    void giveHint()
+{
+    for (int r = 0; r < rows; r++)
+    {
+        for (int c = 0; c < cols; c++)
+        {
+            if (state[r][c] != REVEALED)
+                continue;
+
+            if (board[r][c] < '1' || board[r][c] > '8')
+                continue;
+
+            int number = board[r][c] - '0';
+            int flagCount = 0;
+            int hiddenCount = 0;
+            int hintRow = -1;
+            int hintCol = -1;
+
+            for (int dr = -1; dr <= 1; dr++)
+            {
+                for (int dc = -1; dc <= 1; dc++)
+                {
+                    int nr = r + dr;
+                    int nc = c + dc;
+
+                    if (!inside(nr, nc))
+                        continue;
+
+                    if (state[nr][nc] == FLAGGED)
+                        flagCount++;
+                    else if (state[nr][nc] == HIDDEN)
+                    {
+                        hiddenCount++;
+                        hintRow = nr;
+                        hintCol = nc;
+                    }
+                }
+            }
+
+            if (hiddenCount == 0)
+                continue;
+
+            if (number == flagCount)
+            {
+                message = "Hint: (" + to_string(hintRow) + ", " +
+                    to_string(hintCol) + ") is probably SAFE. All mines "
+                    "around (" + to_string(r) + ", " + to_string(c) +
+                    ") are flagged.";
+                return;
+            }
+
+            if (number - flagCount == hiddenCount)
+            {
+                message = "Hint: (" + to_string(hintRow) + ", " +
+                    to_string(hintCol) + ") is probably a MINE. All "
+                    "remaining hidden cells around (" + to_string(r) +
+                    ", " + to_string(c) + ") must be mines.";
+                return;
+            }
+        }
+    }
+
+    message = "No hint available right now.";
+}
+
 int main()
 {
     srand(time(0));
